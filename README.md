@@ -19,15 +19,15 @@ Rotten also includes `archive.chrome.history.sh`: a standalone script that backs
 
 ## Screenshots
 
-<img src="docs/popup.png" width="391" alt="Popup"><br>
+<img src="screenshots/popup.png" width="391" alt="Popup"><br>
 
 ---
 
-<img src="docs/duplicates.png" width="484" alt="Duplicates page"><br>
+<img src="screenshots/duplicates.png" width="484" alt="Duplicates page"><br>
 
 ---
 
-<img src="docs/rules.png" width="570" alt="Rules page">
+<img src="screenshots/rules.png" width="570" alt="Rules page">
 
 ## Install
 
@@ -63,11 +63,13 @@ Installing Rotten opens the first-run page. Existing history is matched by the b
 
 ### Rotten popup
 
-Click Rotten's extension icon while on any web page to make a rule for it. Saving the rule deletes the matching history you already have, and matching visits from then on. Before it deletes anything, Rotten shows how much and asks you to confirm.
+Click Rotten's extension icon while on any web page to make a rule for it. Saving the rule deletes the matching history you already have, and matching visits from then on. Before it deletes anything, Rotten shows what will be deleted and prompts the user to confirm.
 
 ### Duplicates
 
-Lists the sites you've visited repeatedly, most repeats first. Click a site to see its pages and their visit counts; **Make rule** opens the Rules page with that page filled in. **Delete duplicates** counts every visit to the site, asks you to confirm, and deletes every visit to each page except the oldest. Nothing is deleted automatically.
+Lists sites you've visited repeatedly, sorted by highest number of repeat visits. Click a site to see its pages and their visit counts.
+- **Make rule** opens the Rules page for viewing & editing.
+- **Delete duplicates** counts every visit to the site and asks to confirm, then deletes every visit to each of its pages except the oldest.
 
 ### Rules
 

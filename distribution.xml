@@ -11,5 +11,5 @@
     <choice id="com.nonpunctual.rotten" visible="false">
         <pkg-ref id="com.nonpunctual.rotten"/>
     </choice>
-    <pkg-ref id="com.nonpunctual.rotten" version="3.0.0" onConclusion="none">component.pkg</pkg-ref>
+    <pkg-ref id="com.nonpunctual.rotten" version="3.0.1" onConclusion="none">component.pkg</pkg-ref>
 </installer-gui-script>

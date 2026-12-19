@@ -69,7 +69,7 @@ Click Rotten's extension icon while on any web page to make a rule for it. Savin
 
 Lists sites you've visited repeatedly, sorted by highest number of repeat visits. Click a site to see its pages and their visit counts.
 - **Make rule** opens the Rules page for viewing & editing.
-- **Delete duplicates** counts every visit to the site and asks to confirm, then deletes every visit to each of its pages except the oldest.
+- **Delete duplicates** counts every visit to the site and asks to confirm, then deletes every visit to each of its pages except the oldest. Visits reached from another page or through a redirect are skipped, since deleting them can also delete earlier visits.
 
 ### Rules
 

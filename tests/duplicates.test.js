@@ -9,9 +9,11 @@ eq(b("https://www.youtube.com/watch?v=abc&t=42s"), "https://www.youtube.com/watc
 eq(b("https://www.youtube.com/watch?v=a") === b("https://www.youtube.com/watch?v=b"), false, "videos differ");
 eq(b("https://news.ycombinator.com/item?id=1&p=2"), "https://news.ycombinator.com/item?id=1", "keep id");
 eq(b("http://localhost:3000/a"), "http://localhost:3000/a", "port kept");
+// getVisits items: referringVisitId is a string, "0" when no visit led to this one.
+const visit = (visitTime, referringVisitId = "0") => ({visitTime, referringVisitId});
 const plan = planDeletes(new Map([
-    ["https://x.com/a?v=2", [{visitTime: 5}, {visitTime: 9}]],
-    ["https://x.com/a", [{visitTime: 7}, {visitTime: 1}]],
+    ["https://x.com/a?v=2", [visit(5), visit(9)]],
+    ["https://x.com/a", [visit(7), visit(1)]],
 ]));
 eq(plan.deletes.map((v) => v.visitTime), [5, 7, 9], "oldest kept even on another variant");
 eq(hostSummary(groupDuplicates([
@@ -31,18 +33,32 @@ eq(plan, {deletes: [
     {url: "https://x.com/a", visitTime: 7},
     {url: "https://x.com/a?v=2", visitTime: 9},
 ], skipped: []}, "plan entries carry their url");
-eq(planDeletes(new Map([["https://x.com/a", [{visitTime: 3}]]])), {deletes: [], skipped: []}, "single visit kept");
+eq(planDeletes(new Map([["https://x.com/a", [visit(3)]]])), {deletes: [], skipped: []}, "single visit kept");
 eq(planDeletes(new Map()), {deletes: [], skipped: []}, "empty group");
 // deleteRange([floor(t), floor(t) + 1]) also deletes the kept oldest visit if it falls in that
 // window; a visit is skipped when the oldest is at or after floor(t) - 1 (1 ms margin, as deleteVisits).
 const near = (times) => {
-    const p = planDeletes(new Map([["https://x.com/a", times.map((visitTime) => ({visitTime}))]]));
+    const p = planDeletes(new Map([["https://x.com/a", times.map((t) => visit(t))]]));
     return [p.deletes.map((v) => v.visitTime), p.skipped.map((v) => v.visitTime)];
 };
 eq(near([10.5, 10.9]), [[], [10.9]], "oldest inside the delete window");
 eq(near([10.5, 11.2, 12.9, 13.0]), [[12.9, 13.0], [11.2]], "1 ms margin");
 eq(near([10.5, 10.5]), [[], [10.5]], "same time as the kept oldest");
 eq(near([10, 11.99, 12]), [[12], [11.99]], "whole-ms oldest");
+// deleteRange also deletes a visit's redirect parents: Chrome follows the referring visit up to the
+// start of the redirect chain. The API can't tell a redirect from a link, so a visit with any
+// referring visit is skipped.
+const refs = (visits) => {
+    const p = planDeletes(new Map([["https://x.com/a", visits]]));
+    return [p.deletes.map((v) => v.visitTime), p.skipped.map((v) => v.visitTime)];
+};
+eq(refs([visit(1), visit(50, "7")]), [[], [50]], "referring visit skipped");
+eq(refs([visit(1), visit(50, "0")]), [[50], []], "no referring visit deleted");
+eq(refs([visit(1), {visitTime: 50}]), [[], [50]], "missing referringVisitId skipped");
+eq(refs([visit(1), visit(50, 0)]), [[], [50]], "only the string \"0\" means none");
+// A client redirect: the kept start visit, its landing 23 ms later, a link back, a typed revisit.
+eq(refs([visit(1000), visit(1023, "61120"), visit(4700, "61121"), visit(9000)]), [[9000], [1023, 4700]],
+    "redirect landing and link kept, typed revisit deleted");
 const groups = groupDuplicates([
     {url: "https://x.com/a#1", visitCount: 2},
     {url: "https://x.com/a#2", visitCount: 1},

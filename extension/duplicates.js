@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 const status = $("status");
 const progress = $("progress");
 const dialog = $("confirm");
+// Why a duplicate is skipped: see planDeletes and deleteVisits.
+const SKIP_REASON = "(deleting them could also delete other entries)";
 
 let groups = new Map();
 let summary = [];
@@ -123,7 +125,7 @@ async function deleteDuplicates(host) {
     progress.value = 0;
     progress.hidden = false;
     const deletes = [];
-    let near = 0;
+    let skipped = 0;
     for (const group of hostGroups) {
         const visitsByUrl = new Map();
         for (const url of group.urls) {
@@ -133,16 +135,16 @@ async function deleteDuplicates(host) {
         }
         const plan = planDeletes(visitsByUrl);
         deletes.push(...plan.deletes);
-        near += plan.skipped.length;
+        skipped += plan.skipped.length;
     }
     progress.hidden = true;
-    const total = deletes.length + near;
-    if (total === 0) {
-        status.textContent = `No duplicates found for ${host}.`;
+    if (deletes.length === 0) {
+        status.textContent = skipped === 0 ? `No duplicates found for ${host}.` :
+            `Nothing deleted from ${host}: skipped ${skipped} ${SKIP_REASON}.`;
         return;
     }
     status.textContent = "";
-    if (!(await ask(`Delete ${total} entries from ${host}?`))) {
+    if (!(await ask(`Delete ${deletes.length} entries from ${host}?`))) {
         return;
     }
     progress.max = deletes.length;
@@ -165,8 +167,8 @@ async function deleteDuplicates(host) {
     if (summary.some((item) => item.host === host)) {
         showHost(host);
     }
-    status.textContent = `Deleted ${result.deleted} entries, skipped ${result.skipped + near} ` +
-        `(too close in time to another entry to delete alone), in ${seconds} s.`;
+    status.textContent = `Deleted ${result.deleted} entries, skipped ${result.skipped + skipped} ` +
+        `${SKIP_REASON}, in ${seconds} s.`;
 }
 
 $("back").addEventListener("click", () => {

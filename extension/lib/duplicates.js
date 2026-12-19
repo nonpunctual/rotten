@@ -54,23 +54,28 @@ export function hostSummary(groups) {
         .sort((a, b) => b.duplicates - a.duplicates || (a.host < b.host ? -1 : a.host > b.host ? 1 : 0));
 }
 
-// One group's visits by URL -> every visit except the single oldest, oldest first, split into
-// deletes and skipped. deleteVisits deletes [floor(t), floor(t) + 1], which would also delete the
-// kept oldest visit if it fell in that window, and only another URL's visit nearby is detected
-// there. So a visit is skipped when the oldest is at or after floor(t) - 1 (the same 1 ms margin
-// as deleteVisits' check).
+// One group's visits by URL (getVisits items) -> every visit except the single oldest, oldest
+// first, split into deletes and skipped. A visit is skipped when:
+// - Another visit led to it (referringVisitId other than "0"). Deleting a visit also deletes its
+//   redirect parents: Chrome follows the referring visit up to the start of the redirect chain,
+//   whatever their time, and the oldest kept visit can be one of them. getVisits doesn't say
+//   whether the referring visit was a redirect or a link, so every such visit is skipped.
+// - The oldest is at or after floor(t) - 1. deleteVisits deletes [floor(t), floor(t) + 1], which
+//   would also delete the kept oldest visit if it fell in that window, and only another URL's
+//   visit nearby is detected there (the same 1 ms margin as deleteVisits' check).
 export function planDeletes(visitsByUrl) {
     const visits = [];
     for (const [url, list] of visitsByUrl) {
         for (const visit of list) {
-            visits.push({url, visitTime: visit.visitTime});
+            visits.push({url, visitTime: visit.visitTime, referred: visit.referringVisitId !== "0"});
         }
     }
     visits.sort((a, b) => a.visitTime - b.visitTime);
     const deletes = [];
     const skipped = [];
-    for (const visit of visits.slice(1)) {
-        (visits[0].visitTime >= Math.floor(visit.visitTime) - 1 ? skipped : deletes).push(visit);
+    for (const {url, visitTime, referred} of visits.slice(1)) {
+        const near = visits[0].visitTime >= Math.floor(visitTime) - 1;
+        (referred || near ? skipped : deletes).push({url, visitTime});
     }
     return {deletes, skipped};
 }

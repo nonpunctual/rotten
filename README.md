@@ -63,7 +63,7 @@ The package only places files. To install the extension, open `rotten-policy.mob
 
 ## Quick Start
 
-Installing Rotten opens the first-run page. Existing history is matched by the built-in rules and your bookmarks. One click of the **Delete** button deletes matches. After install, rules and bookmarks also delete new visits as they occur.
+Installing Rotten opens the first-run page. Existing history is matched by the built-in rules and your bookmarks. One click of the **Delete** button deletes matches. Until you click it, the popup shows a **Finish first run** link. After install, rules and bookmarks also delete new visits as they occur.
 
 ### Rotten popup
 

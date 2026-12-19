@@ -3,20 +3,27 @@
 <head>
 <meta charset="utf-8">
 <title>Rotten deleted</title>
+<link rel="stylesheet" href="style.css">
 <style>
-body { font: 14px system-ui, sans-serif; margin: 24px; }
-table { border-collapse: collapse; width: 100%; }
-th { text-align: left; }
-th, td { padding: 3px 12px 3px 0; vertical-align: top; }
+thead th { position: sticky; top: 0; z-index: 1; box-shadow: inset 0 -1px 0 var(--line); }
 td:first-child, td:nth-child(2) { white-space: nowrap; }
-td:last-child { word-break: break-all; font: 13px ui-monospace, monospace; }
+td:last-child { word-break: break-all; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
 </style>
 <script type="module" src="deleted.js"></script>
 </head>
 <body>
+<header class="top">
+<img src="icon128.png" alt="">
+<span class="name">Rotten</span>
+<nav>
+<a href="duplicates.html">Duplicates</a>
+<a href="rules.html">Rules</a>
+<a href="deleted.html" aria-current="page">Deleted</a>
+</nav>
+</header>
 <h1>Deleted</h1>
-<p>Everything Rotten deleted from history, newest first. <button id="export" type="button">Export</button></p>
-<p id="status">Loading...</p>
+<p class="intro">Everything Rotten deleted from history, newest first. <button id="export" type="button">Export</button></p>
+<p id="status" class="status">Loading...</p>
 <table>
 <thead><tr><th>Time</th><th>Reason</th><th>URL</th></tr></thead>
 <tbody id="log"></tbody>

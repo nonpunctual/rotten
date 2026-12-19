@@ -1,6 +1,7 @@
 import {parseRule, formatRule, parseRuleList, parseWords} from "./lib/rules.js";
 import {previewRules, commitRules, describeItems, hasRule, removeRule} from "./lib/save-rule.js";
 import {getRules} from "./lib/store.js";
+import {say} from "./lib/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("status");
@@ -12,6 +13,7 @@ const label = (rule) => (rule.words ? "the auth words" : formatRule(rule));
 function ask(text, ok) {
     $("confirm-text").textContent = text;
     $("confirm-ok").textContent = ok;
+    $("confirm-ok").className = ok === "Remove" ? "danger" : "primary";
     dialog.returnValue = "";
     dialog.showModal();
     return new Promise((resolve) => {
@@ -21,13 +23,13 @@ function ask(text, ok) {
 
 // Preview, confirm, then save and delete in background.js. Resolves to the pages deleted, or null if cancelled.
 async function save(rules, what, replaceId = null) {
-    status.textContent = "Counting...";
+    say(status, "Counting...");
     const preview = await previewRules(rules);
-    status.textContent = "";
+    say(status, "");
     if (!(await ask(`Save ${what}? Deletes ${describeItems(preview.items)}.`, "Save"))) {
         return null;
     }
-    status.textContent = "Deleting...";
+    say(status, "Deleting...");
     return commitRules(preview, replaceId);
 }
 
@@ -41,7 +43,7 @@ async function run(action) {
     try {
         await action();
     } catch (error) {
-        status.textContent = `Error: ${error.message}`;
+        say(status, `Error: ${error.message}`, "error");
     } finally {
         busy = false;
     }
@@ -52,32 +54,32 @@ async function edit(rule, text) {
     if (rule.words) {
         next = {words: parseWords(text)};
         if (next.words.length === 0) {
-            status.textContent = "No words. To stop matching words, remove the row.";
+            say(status, "No words. To stop matching words, remove the row.", "error");
             return;
         }
         if (next.words.join(" ") === rule.words.join(" ")) {
-            status.textContent = "No change.";
+            say(status, "No change.");
             return;
         }
     } else {
         next = parseRule(text);
         if (!next) {
-            status.textContent = `Not a valid rule: ${text.trim()}`;
+            say(status, `Not a valid rule: ${text.trim()}`, "error");
             return;
         }
         if (formatRule(next) === formatRule(rule)) {
-            status.textContent = "No change.";
+            say(status, "No change.");
             return;
         }
         const others = (await getRules()).filter((r) => r.id !== rule.id);
         if (hasRule(others, next)) {
-            status.textContent = `${formatRule(next)} is already a rule.`;
+            say(status, `${formatRule(next)} is already a rule.`);
             return;
         }
     }
     const deleted = await save([next], label(next), rule.id);
     if (deleted !== null) {
-        status.textContent = `Saved ${label(next)}. Deleted ${deleted} pages.`;
+        say(status, `Saved ${label(next)}. Deleted ${deleted} pages.`, "ok");
     }
     await render();
 }
@@ -88,7 +90,7 @@ async function remove(rule) {
         return;
     }
     await removeRule(rule.id);
-    status.textContent = `Removed ${label(rule)}.`;
+    say(status, `Removed ${label(rule)}.`, "ok");
     await render();
 }
 
@@ -98,33 +100,53 @@ function cell(...children) {
     return td;
 }
 
-function button(text, onClick) {
+function button(text, className, onClick) {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = className;
     b.textContent = text;
     b.addEventListener("click", onClick);
     return b;
 }
 
+function tag(text) {
+    const span = document.createElement("span");
+    span.className = "tag";
+    span.textContent = text;
+    return span;
+}
+
+// Save shows only after the row's text is edited.
 function row(rule) {
     const input = document.createElement("input");
-    input.value = rule.words ? rule.words.join(" ") : formatRule(rule);
+    const text = rule.words ? rule.words.join(" ") : formatRule(rule);
+    input.value = text;
     input.spellcheck = false;
     input.autocomplete = "off";
     const doSave = () => run(() => edit(rule, input.value));
+    const saveButton = button("Save", "primary", doSave);
+    saveButton.hidden = true;
+    input.addEventListener("input", () => {
+        saveButton.hidden = input.value === text;
+    });
     input.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
             doSave();
         }
     });
-    const kind = [rule.builtIn ? "built-in" : "", rule.words ? "auth words" : ""].filter((s) => s !== "").join(", ");
+    const tags = [rule.builtIn ? tag("built-in") : null, rule.words ? tag("auth words") : null].filter((t) => t);
     const tr = document.createElement("tr");
-    tr.append(cell(input), cell(kind), cell(button("Save", doSave)), cell(button("Remove", () => run(() => remove(rule)))));
+    tr.append(cell(input), cell(saveButton, " ", button("Remove", "danger", () => run(() => remove(rule)))), cell(...tags));
     return tr;
 }
 
+// Added rules first, then built-in; a group with no rules is hidden.
 async function render() {
-    $("rules").replaceChildren(...(await getRules()).map(row));
+    const rules = await getRules();
+    for (const [id, list] of [["added", rules.filter((r) => !r.builtIn)], ["builtin", rules.filter((r) => r.builtIn)]]) {
+        $(`rules-${id}`).replaceChildren(...list.map(row));
+        $(`group-${id}`).hidden = list.length === 0;
+    }
 }
 
 function showInvalid(lines) {
@@ -150,16 +172,16 @@ $("add-form").addEventListener("submit", (event) => {
         const text = $("add").value;
         const rule = parseRule(text);
         if (!rule) {
-            status.textContent = text.trim() === "" ? "Type a rule." : `Not a valid rule: ${text.trim()}`;
+            say(status, text.trim() === "" ? "Type a rule." : `Not a valid rule: ${text.trim()}`, "error");
             return;
         }
         if (hasRule(await getRules(), rule)) {
-            status.textContent = `${formatRule(rule)} is already a rule.`;
+            say(status, `${formatRule(rule)} is already a rule.`);
             return;
         }
         const deleted = await save([rule], formatRule(rule));
         if (deleted !== null) {
-            status.textContent = `Saved ${formatRule(rule)}. Deleted ${deleted} pages.`;
+            say(status, `Saved ${formatRule(rule)}. Deleted ${deleted} pages.`, "ok");
             $("add").value = "";
             await render();
         }
@@ -176,12 +198,12 @@ $("paste-form").addEventListener("submit", (event) => {
         const already = rules.length - fresh.length;
         const note = already > 0 ? ` ${already} already saved.` : "";
         if (fresh.length === 0) {
-            status.textContent = `No new rules to save.${note}`;
+            say(status, `No new rules to save.${note}`);
             return;
         }
         const deleted = await save(fresh, `${fresh.length} rules`);
         if (deleted !== null) {
-            status.textContent = `Saved ${fresh.length} rules. Deleted ${deleted} pages.${note}`;
+            say(status, `Saved ${fresh.length} rules. Deleted ${deleted} pages.${note}`, "ok");
             $("paste").value = invalid.join("\n");
             await render();
         }

@@ -19,15 +19,19 @@ Rotten also includes `archive.chrome.history.sh`: a standalone script that backs
 
 ## Screenshots
 
-<img src="screenshots/popup.png" width="391" alt="Popup"><br>
+<img src="screenshots/popup.png" width="370" alt="Popup"><br>
 
 ---
 
-<img src="screenshots/duplicates.png" width="484" alt="Duplicates page"><br>
+<img src="screenshots/duplicates.png" width="700" alt="Duplicates page"><br>
 
 ---
 
-<img src="screenshots/rules.png" width="570" alt="Rules page">
+<img src="screenshots/rules.png" width="700" alt="Rules page"><br>
+
+---
+
+<img src="screenshots/deleted.png" width="700" alt="Deleted page">
 
 ## Install
 

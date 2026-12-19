@@ -1,4 +1,5 @@
 import {readLog, exportLog} from "./lib/log.js";
+import {say} from "./lib/ui.js";
 
 const PAGE = 500;
 
@@ -28,14 +29,14 @@ async function load() {
         lastId = entries.at(-1).id;
     }
     shown += entries.length;
-    status.textContent = shown === 0 ? "Nothing deleted yet." : `Showing the newest ${shown}.`;
+    say(status, shown === 0 ? "Nothing deleted yet." : `Showing the newest ${shown}.`);
     older.hidden = entries.length < PAGE;
     older.disabled = false;
 }
 
 older.addEventListener("click", () => {
     load().catch((error) => {
-        status.textContent = `Error: ${error.message}`;
+        say(status, `Error: ${error.message}`, "error");
     });
 });
 
@@ -50,8 +51,10 @@ document.getElementById("export").addEventListener("click", async () => {
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (error) {
-        status.textContent = `Error: ${error.message}`;
+        say(status, `Error: ${error.message}`, "error");
     }
 });
 
-await load();
+load().catch((error) => {
+    say(status, `Error: ${error.message}`, "error");
+});

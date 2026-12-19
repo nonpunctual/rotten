@@ -1,6 +1,7 @@
 import {groupDuplicates, hostSummary, planDeletes} from "./lib/duplicates.js";
 import {ruleFromUrl} from "./lib/rules.js";
 import {searchAll, deleteVisits} from "./lib/history.js";
+import {say} from "./lib/ui.js";
 
 const $ = (id) => document.getElementById(id);
 const status = $("status");
@@ -38,12 +39,16 @@ async function run(action) {
         return;
     }
     busy = true;
+    $("delete").disabled = true;
+    $("back").disabled = true;
     try {
         await action();
     } catch (error) {
-        status.textContent = `Error: ${error.message}`;
+        say(status, `Error: ${error.message}`, "error");
     } finally {
         busy = false;
+        $("delete").disabled = false;
+        $("back").disabled = false;
         progress.hidden = true;
     }
 }
@@ -57,25 +62,32 @@ async function load() {
 function showList() {
     const body = $("hosts");
     body.replaceChildren();
+    const most = summary[0]?.duplicates ?? 1;
     for (const {host, duplicates} of summary) {
+        // The button gives keyboard access; its click bubbles to the row, which is all clickable.
         const button = document.createElement("button");
         button.type = "button";
         button.className = "host";
         button.textContent = host;
-        button.addEventListener("click", () => {
-            if (!busy) {
-                showHost(host);
-                status.textContent = "";
-            }
-        });
         const hostCell = document.createElement("td");
         hostCell.append(button);
+        const bar = document.createElement("span");
+        bar.style.width = `${Math.max(2, Math.round((100 * duplicates) / most))}%`;
+        const barCell = cell("", "bar");
+        barCell.append(bar);
         const tr = document.createElement("tr");
-        tr.append(cell(String(duplicates), "n"), hostCell);
+        tr.className = "click";
+        tr.append(cell(String(duplicates), "num"), hostCell, barCell);
+        tr.addEventListener("click", () => {
+            if (!busy) {
+                showHost(host);
+                say(status, "");
+            }
+        });
         body.append(tr);
     }
     $("detail").hidden = true;
-    $("list").hidden = false;
+    $("list").hidden = summary.length === 0;
     $("delete").dataset.host = "";
 }
 
@@ -95,7 +107,7 @@ function showHost(host) {
         make.className = "make";
         make.append(link);
         const tr = document.createElement("tr");
-        tr.append(cell(String(group.visits), "n"), cell(base, "url"), make);
+        tr.append(cell(String(group.visits), "num"), cell(base, "url"), make);
         body.append(tr);
     }
     $("detail-host").textContent = host;
@@ -131,7 +143,7 @@ async function deleteDuplicates(host) {
         for (const url of group.urls) {
             visitsByUrl.set(url, await chrome.history.getVisits({url}));
             progress.value++;
-            status.textContent = `Counting... ${progress.value} of ${urlCount} pages`;
+            say(status, `Counting... ${progress.value} of ${urlCount} pages`);
         }
         const plan = planDeletes(visitsByUrl);
         deletes.push(...plan.deletes);
@@ -139,11 +151,11 @@ async function deleteDuplicates(host) {
     }
     progress.hidden = true;
     if (deletes.length === 0) {
-        status.textContent = skipped === 0 ? `No duplicates found for ${host}.` :
-            `Nothing deleted from ${host}: skipped ${skipped} ${SKIP_REASON}.`;
+        say(status, skipped === 0 ? `No duplicates found for ${host}.` :
+            `Nothing deleted from ${host}: skipped ${skipped} ${SKIP_REASON}.`);
         return;
     }
-    status.textContent = "";
+    say(status, "");
     if (!(await ask(`Delete ${deletes.length} entries from ${host}?`))) {
         return;
     }
@@ -156,7 +168,7 @@ async function deleteDuplicates(host) {
     try {
         result = await deleteVisits(deletes, "duplicate", (done, n) => {
             progress.value = done;
-            status.textContent = `Deleting... ${done} of ${n}`;
+            say(status, `Deleting... ${done} of ${n}`);
         });
     } finally {
         window.removeEventListener("beforeunload", warn);
@@ -167,16 +179,16 @@ async function deleteDuplicates(host) {
     if (summary.some((item) => item.host === host)) {
         showHost(host);
     }
-    status.textContent = `Deleted ${result.deleted} entries, skipped ${result.skipped + skipped} ` +
-        `${SKIP_REASON}, in ${seconds} s.`;
+    say(status, `Deleted ${result.deleted} entries, skipped ${result.skipped + skipped} ` +
+        `${SKIP_REASON}, in ${seconds} s.${summary.length === 0 ? " No duplicates." : ""}`, "ok");
 }
 
 $("back").addEventListener("click", () => {
     if (!busy) {
         $("detail").hidden = true;
-        $("list").hidden = false;
+        $("list").hidden = summary.length === 0;
         $("delete").dataset.host = "";
-        status.textContent = describe();
+        say(status, describe());
     }
 });
 
@@ -190,5 +202,5 @@ $("delete").addEventListener("click", () => {
 run(async () => {
     await load();
     showList();
-    status.textContent = describe();
+    say(status, describe());
 });

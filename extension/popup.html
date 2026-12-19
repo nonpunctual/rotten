@@ -3,29 +3,40 @@
 <head>
 <meta charset="utf-8">
 <title>Rotten</title>
+<link rel="stylesheet" href="style.css">
 <style>
-body { width: 340px; font: 13px system-ui, sans-serif; margin: 12px; }
-input { width: 100%; box-sizing: border-box; }
+body { width: 340px; max-width: none; margin: 0; padding: 0 14px 12px; font-size: 13px; }
+header.top { gap: 8px; padding: 10px 0; margin-bottom: 12px; }
+header.top img { width: 22px; height: 22px; }
+header.top .name { font-size: 15px; }
+header.top nav a { margin-left: 10px; }
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+input { width: 100%; }
 p { margin: 8px 0; }
-nav a { margin-right: 12px; }
+.status { padding: 6px 10px; }
 </style>
 <script type="module" src="popup.js"></script>
 </head>
 <body>
-<form id="form">
-<label for="rule">Delete rule for this page</label>
-<input id="rule" spellcheck="false" autocomplete="off">
-<p><button id="save" type="submit">Save</button></p>
-</form>
-<div id="confirm" hidden>
-<p id="preview"></p>
-<p><button id="yes" type="button">Save</button> <button id="no" type="button">Cancel</button></p>
-</div>
-<p id="status"></p>
+<header class="top">
+<img src="icon128.png" alt="">
+<span class="name">Rotten</span>
 <nav>
 <a href="duplicates.html">Duplicates</a>
 <a href="rules.html">Rules</a>
 <a href="deleted.html">Deleted</a>
 </nav>
+</header>
+<form id="form">
+<label for="rule">Delete rule for this page</label>
+<input id="rule" spellcheck="false" autocomplete="off">
+<p><button id="save" type="submit" class="primary">Save</button></p>
+</form>
+<div id="confirm" hidden>
+<p id="preview"></p>
+<p><button id="yes" type="button" class="primary">Save</button> <button id="no" type="button">Cancel</button></p>
+</div>
+<p id="status" class="status"></p>
+<p id="firstrun" hidden><a href="firstrun.html">Finish first run</a></p>
 </body>
 </html>

@@ -3,13 +3,26 @@
 <head>
 <meta charset="utf-8">
 <title>Rotten first run</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { max-width: 640px; }
+</style>
 <script type="module" src="firstrun.js"></script>
 </head>
 <body>
-<h1>Rotten</h1>
-<p>The built-in rules and your bookmarks delete their matching history once.</p>
+<header class="top">
+<img src="icon128.png" alt="">
+<span class="name">Rotten</span>
+<nav>
+<a href="duplicates.html">Duplicates</a>
+<a href="rules.html">Rules</a>
+<a href="deleted.html">Deleted</a>
+</nav>
+</header>
+<h1>First run</h1>
+<p class="intro">The built-in rules and your bookmarks delete their matching history once.</p>
 <ul id="counts"></ul>
-<p id="status">Counting...</p>
-<button id="delete" hidden>Delete</button>
+<p id="status" class="status">Counting...</p>
+<p><button id="delete" type="button" class="danger" hidden>Delete</button></p>
 </body>
 </html>

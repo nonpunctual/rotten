@@ -3,46 +3,59 @@
 <head>
 <meta charset="utf-8">
 <title>Rotten rules</title>
+<link rel="stylesheet" href="style.css">
 <style>
-body { font: 14px system-ui, sans-serif; margin: 24px; max-width: 900px; }
-input, textarea { font: 13px ui-monospace, monospace; box-sizing: border-box; }
 #add { width: 420px; }
 #paste { width: 100%; }
-table { border-collapse: collapse; width: 100%; }
-td { padding: 3px 6px 3px 0; }
-td:first-child { width: 100%; }
-td input { width: 100%; }
-td:nth-child(2) { white-space: nowrap; }
-#status { min-height: 1.2em; font-weight: 600; }
-#invalid { color: #b00020; }
+#invalid { color: var(--error-text); }
+.rules td { padding: 4px 8px 4px 0; vertical-align: middle; }
+.rules td input { width: 420px; }
+.rules td:nth-child(2) { white-space: nowrap; }
+.rules td:last-child { width: 100%; }
 </style>
 <script type="module" src="rules.js"></script>
 </head>
 <body>
+<header class="top">
+<img src="icon128.png" alt="">
+<span class="name">Rotten</span>
+<nav>
+<a href="duplicates.html">Duplicates</a>
+<a href="rules.html" aria-current="page">Rules</a>
+<a href="deleted.html">Deleted</a>
+</nav>
+</header>
 <h1>Rules</h1>
-<p>A rule deletes every matching entry: existing history when it's saved, and later visits.
+<p class="intro">A rule deletes every matching entry: existing history when it's saved, and later visits.
 Write a rule like a URL without the scheme: <code>github.com/search</code>, <code>*.linkedin.com</code>, <code>duckduckgo.com/?q</code>.</p>
-<p id="status"></p>
+<p id="status" class="status"></p>
 
 <h2>Add a rule</h2>
 <form id="add-form">
-<input id="add" spellcheck="false" autocomplete="off"> <button type="submit">Add</button>
+<input id="add" spellcheck="false" autocomplete="off"> <button type="submit" class="primary">Add</button>
 </form>
 
 <h2>Paste a list</h2>
 <form id="paste-form">
 <p><textarea id="paste" rows="6" spellcheck="false" placeholder="One rule per line"></textarea></p>
-<button type="submit">Add all</button>
+<button type="submit" class="primary">Add all</button>
 </form>
 <div id="invalid"></div>
 
-<h2>All rules</h2>
-<table><tbody id="rules"></tbody></table>
+<section id="group-added" hidden>
+<h2>Your rules</h2>
+<table class="rules"><tbody id="rules-added"></tbody></table>
+</section>
+
+<section id="group-builtin" hidden>
+<h2>Built-in rules</h2>
+<table class="rules"><tbody id="rules-builtin"></tbody></table>
+</section>
 
 <dialog id="confirm">
 <form method="dialog">
 <p id="confirm-text"></p>
-<button id="confirm-ok" value="ok">Save</button> <button value="cancel">Cancel</button>
+<button id="confirm-ok" value="ok" class="primary">Save</button> <button value="cancel">Cancel</button>
 </form>
 </dialog>
 </body>

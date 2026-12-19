@@ -2,6 +2,7 @@ import {parseUrl, isWeb} from "./lib/url.js";
 import {matchingItems} from "./lib/rules.js";
 import {getRules, setFirstRunDone} from "./lib/store.js";
 import {searchAll, deleteUrls, bookmarkedUrls} from "./lib/history.js";
+import {say} from "./lib/ui.js";
 
 const status = document.getElementById("status");
 const button = document.getElementById("delete");
@@ -24,16 +25,16 @@ for (const [name, list] of [["Built-in rules", ruleItems], ["Bookmarks", bookmar
 
 if (ruleItems.length + bookmarkItems.length === 0) {
     await setFirstRunDone();
-    status.textContent = "Nothing to delete.";
+    say(status, "Nothing to delete.", "ok");
 } else {
-    status.textContent = "";
+    say(status, "");
     button.hidden = false;
     button.addEventListener("click", async () => {
         button.disabled = true;
-        status.textContent = "Deleting...";
+        say(status, "Deleting...");
         const byRule = await deleteUrls(ruleItems.map((item) => item.url), "rule");
         const byBookmark = await deleteUrls(bookmarkItems.map((item) => item.url), "bookmark");
         await setFirstRunDone();
-        status.textContent = `Deleted ${byRule + byBookmark} pages.`;
+        say(status, `Deleted ${byRule + byBookmark} pages.`, "ok");
     });
 }

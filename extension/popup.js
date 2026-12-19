@@ -1,6 +1,7 @@
 import {parseRule, formatRule, ruleFromUrl} from "./lib/rules.js";
 import {previewRules, commitRules, describeItems, hasRule} from "./lib/save-rule.js";
-import {getRules} from "./lib/store.js";
+import {getRules, getFirstRunDone} from "./lib/store.js";
+import {say} from "./lib/ui.js";
 
 const form = document.getElementById("form");
 const field = document.getElementById("rule");
@@ -22,25 +23,25 @@ form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const rule = parseRule(field.value);
     if (!rule) {
-        status.textContent = "Not a valid rule.";
+        say(status, "Not a valid rule.", "error");
         return;
     }
     setEditing(false);
-    status.textContent = "Counting...";
+    say(status, "Counting...");
     try {
         if (hasRule(await getRules(), rule)) {
-            status.textContent = `${formatRule(rule)} is already a rule.`;
+            say(status, `${formatRule(rule)} is already a rule.`);
             setEditing(true);
             return;
         }
         pending = await previewRules([rule]);
     } catch (error) {
-        status.textContent = `Error: ${error.message}`;
+        say(status, `Error: ${error.message}`, "error");
         setEditing(true);
         return;
     }
     preview.textContent = `Deletes ${describeItems(pending.items)}.`;
-    status.textContent = "";
+    say(status, "");
     yes.disabled = false;
     no.disabled = false;
     confirmBox.hidden = false;
@@ -49,13 +50,13 @@ form.addEventListener("submit", async (event) => {
 yes.addEventListener("click", async () => {
     yes.disabled = true;
     no.disabled = true;
-    status.textContent = "Deleting...";
+    say(status, "Deleting...");
     try {
         const deleted = await commitRules(pending);
         confirmBox.hidden = true;
-        status.textContent = `Saved. Deleted ${deleted} pages.`;
+        say(status, `Saved. Deleted ${deleted} pages.`, "ok");
     } catch (error) {
-        status.textContent = `Error: ${error.message}`;
+        say(status, `Error: ${error.message}`, "error");
         no.disabled = false;
     }
 });
@@ -63,11 +64,11 @@ yes.addEventListener("click", async () => {
 no.addEventListener("click", () => {
     pending = null;
     confirmBox.hidden = true;
-    status.textContent = "";
+    say(status, "");
     setEditing(true);
 });
 
-for (const link of document.querySelectorAll("nav a")) {
+for (const link of document.querySelectorAll("nav a, #firstrun a")) {
     link.addEventListener("click", async (event) => {
         event.preventDefault();
         await chrome.tabs.create({url: chrome.runtime.getURL(link.getAttribute("href"))});
@@ -78,3 +79,6 @@ for (const link of document.querySelectorAll("nav a")) {
 const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
 field.value = ruleFromUrl(tab?.url ?? "");
 field.focus();
+
+// First run is offered until its delete is confirmed (or it found nothing to delete).
+document.getElementById("firstrun").hidden = await getFirstRunDone();
